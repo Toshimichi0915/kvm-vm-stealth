@@ -1,0 +1,39 @@
+# DECISIONS.md
+
+人間の判断が必要な未承認の事項。決定した項目は削除すること。
+
+## 1. Smart App Control の一時無効化 (検証時)
+
+- 現状: ゲストで Smart App Control が有効なため、pafish 等の未署名 exe が動かない。署名済み、または VS でビルドしたツールで回避中。
+- 判断すること: 検証時に一時的に無効化するか。
+
+## 2. hugepages
+
+- 提案: 1 GiB ページをゲストメモリ分 (32 GiB なら 32 個) `vm.nr_hugepages` で予約し (`/etc/sysctl.d/` で恒久化)、XML に `<memoryBacking>` で hugepages を指定する。
+- 現状: 未実施 (ホスト `vm.nr_hugepages = 0`、`win11.xml` / `win11-stealth.xml` ともに `memoryBacking` なし)。
+
+## 3. vCPU 用コアの governor
+
+- 提案: vCPU を載せるコア 8-15, 24-31 の `scaling_governor` を `performance` にする。
+- 現状: 未実施 (すべて `powersave`、恒久化設定なし)。
+
+## 4. BitLocker と TPM
+
+- 現状: TPM を 1.2 → 2.0 に変更済み。BitLocker が有効な場合、回復キーを控えるか先に保護を外しておく必要がある。
+- 判断すること: ゲストの BitLocker の状態を確認し、対応を決める。
+
+## 5. `virsh save` / `managedsave` の可否
+
+- 現状: `migratable='off'` のため使用不可。代替構成は `migratable='on'` + `<timer name='tsc' frequency='4292174' mode='native'/>`。ただし VFIO + ivshmem が migration をブロックするため、この構成では save は元々失敗する。
+- 判断すること: 代替構成を試すか、save の使用を諦めるか。
+
+## 6. `win11.xml` の NIC MAC
+
+- 現状: `win11.xml` は QEMU 既定の OUI `52:54:00` のまま。`win11-stealth.xml` は実 OUI `04:d4:c4` (ASUSTeK) に変更済み。
+- 判断すること: `win11.xml` も実 OUI に変えるか (変更すると Windows のネットワークプロファイルが作り直される)。
+
+## 7. RDTSC 偽装パッチの扱い
+
+- 現状: `linux-svm-rdtsc-intercept.patch` は実験用で既定無効。有効にするとゲストの時計が実時間の約 67% に遅れ、ゲームが入力を受け付けなくなる。無効のまま EAC は通過している。
+- 判断すること: パッチを残すか削除するか。
+

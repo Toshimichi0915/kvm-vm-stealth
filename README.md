@@ -14,7 +14,7 @@
   実時間の約 67% に遅れる**ことだった (RDTSC/QPC を多用する Unity ゲームがほぼ停止)。
   `rdtsc_fake_enable` は既定で無効化した。
 
-作業ログの詳細は [REPORT.md](REPORT.md)、旧メモは [notes-README-old.md](notes-README-old.md)。
+人間の判断が必要な未承認の事項は [DECISIONS.md](DECISIONS.md)。
 
 ## 構成 (ディレクトリ)
 

@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Rebuild only the KVM modules (kvm.ko + kvm-amd.ko) from the patched kernel tree and
-# install them. CONFIG_KVM=m in the custom kernel => no reboot needed, only a module reload.
-#
-# Usage: ./build-modules.sh <kernel-src-dir> [--apply-patches]
-#   <kernel-src-dir>: tree that produced the running kernel (same version/config!), e.g.
-#                    $HOME/build/linux/src/linux-7.3.7  (from abs-linux PKGBUILD)
-#   --apply-patches: apply patches/*.patch first (idempotent: skipped when already applied)
 set -euo pipefail
 SRC="${1:?kernel source dir required}"; shift || true
 cd "$(dirname "$0")"

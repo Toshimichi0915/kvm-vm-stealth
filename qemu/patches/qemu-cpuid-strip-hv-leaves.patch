@@ -2,17 +2,11 @@
 +++ qemu-11.1.3/target/i386/kvm/kvm.c
 --- qemu-11.1.3-pristine/target/i386/kvm/kvm.c	2026-12-06 07:05:39.743704571 +0900
 +++ qemu-11.1.3/target/i386/kvm/kvm.c	2026-12-06 08:00:51.892540607 +0900
-@@ -2218,6 +2218,36 @@
+@@ -2218,6 +2218,30 @@
      }
  }
  
 +
-+/*
-+ * Hide all hypervisor-owned CPUID leaves and the Intel-only speculation
-+ * control bits from leaf 7.EDX so that the guest sees exactly what bare
-+ * metal would: CPUID(0x40000000) returns the highest basic leaf, like any
-+ * unsupported leaf, and no KVM/AMD-vs-Intel leaf-7 anomalies remain.
-+ */
 +static void kvm_cpuid_strip_hypervisor_leaves(struct kvm_cpuid2 *cpuid)
 +{
 +    struct kvm_cpuid_entry2 *entry;
@@ -39,7 +33,7 @@
  int kvm_arch_init_vcpu(CPUState *cs)
  {
      struct {
-@@ -2573,6 +2603,7 @@
+@@ -2573,6 +2597,7 @@
      } else {
          entry->ecx &= ~CPUID_EXT_HYPERVISOR;
          cpu->env.features[FEAT_1_ECX] &= ~CPUID_EXT_HYPERVISOR;

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Install the packages produced by build.sh (after the build unit has finished).
 set -euo pipefail
 cd "$(dirname "$0")"
 PKGBUILD_DIR="${QEMU_BUILD_DIR:-$HOME/build/qemu-stealth}"

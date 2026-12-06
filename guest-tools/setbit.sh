@@ -1,5 +1,4 @@
 #!/bin/bash
-# usage: setbit.sh <domain> true|false
 set -uo pipefail
 V=(virsh -c "${LIBVIRT_URI:-qemu:///system}")
 DOM="${1:?domain}"; VAL="${2:?true|false}"
@@ -23,7 +22,7 @@ if [ $rc -ne 0 ] && grep -qi 'anonymous device' <<<"$out"; then
     cat >&2 <<'HINT'
 hint: この QEMU は未パッチです。qemu-runtime-hypervisor-bit.patch を当てた
       QEMU (および linux-allow-runtime-hypervisor-bit.patch を当てた kernel)
-      でないと実行時変更はできません。README の 3 章を参照。
+      でないと実行時変更はできません。README の「適用しているパッチ」を参照。
 HINT
 fi
 exit $rc

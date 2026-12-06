@@ -1,15 +1,9 @@
 --- a/arch/x86/kvm/cpuid.c	2026-11-30 20:56:47.000000000 +0900
 +++ b/arch/x86/kvm/cpuid.c	2026-12-06 23:17:34.015934818 +0900
-@@ -1023,6 +1023,19 @@
+@@ -1023,6 +1023,13 @@
  	if (boot_cpu_has(X86_FEATURE_AMD_SSBD))
  		kvm_cpu_cap_set(X86_FEATURE_SPEC_CTRL_SSBD);
  
-+	/*
-+	 * Stealth: on AMD hosts the guest vendor string is AuthenticAMD, and
-+	 * real AMD silicon never sets leaf 7.EDX bits 26/27/31 (IBRS/STIBP/SSBD
-+	 * live in 0x80000008.EBX instead). Advertising the Intel-only bits here
-+	 * is a "AMD CPU with Intel mitigations" mismatch that VM detectors flag.
-+	 */
 +	if (boot_cpu_data.x86_vendor == X86_VENDOR_AMD ||
 +	    boot_cpu_data.x86_vendor == X86_VENDOR_HYGON) {
 +		kvm_cpu_cap_clear(X86_FEATURE_SPEC_CTRL);

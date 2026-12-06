@@ -1,5 +1,4 @@
 #!/bin/bash
-# Show what CPUID.1:ECX[31] currently returns for the guest.
 set -euo pipefail
 V=(virsh -c "${LIBVIRT_URI:-qemu:///system}")
 DOM="${1:-win11-stealth}"

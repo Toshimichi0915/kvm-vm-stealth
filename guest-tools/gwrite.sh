@@ -1,5 +1,4 @@
 #!/bin/bash
-# usage: gwrite.sh <winpath> <hostfile>
 V="virsh -c qemu:///system"; D=${DOM:-win11-stealth}
 h=$($V qemu-agent-command $D --cmd "$(jq -n --arg p "$1" '{execute:"guest-file-open",arguments:{path:$p,mode:"w"}}')" | jq -r .return)
 split -b 60000 "$2" /tmp/gw.chunk.

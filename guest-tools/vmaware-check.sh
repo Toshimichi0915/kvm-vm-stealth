@@ -1,6 +1,4 @@
 #!/bin/bash
-# ゲストで VMAware を JSON モードで実行し、検出されたチェック名だけを出す
-# 使い方: ./vmaware-check.sh
 set -u
 cd "$(dirname "$0")"
 ./ga.py exec cmd.exe /c "cd /d C:\\Windows\\Temp && C:\\Users\\toshimichi\\Downloads\\vmaware32.exe --json" >/dev/null 2>&1

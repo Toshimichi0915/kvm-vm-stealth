@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""minimal QGA client over the libvirt serial socket"""
 import socket, json, sys, time, base64
 P="/var/lib/libvirt/qemu/f16x86_64.agent"
 class GA:
@@ -26,7 +25,6 @@ class GA:
             except Exception:
                 continue
 
-# --- upload helper (file transfer via guest-file-write, base64 chunks) ---
 def upload(g, local, remote):
     import os
     for attempt in range(20):
@@ -60,7 +58,6 @@ def main():
                 sys.exit(st.get("exitcode",0))
         print("TIMEOUT"); sys.exit(1)
     elif mode=="read":
-        # open with SYSTEM privileges so protected files (Minidump etc.) are readable
         g.cmd({"execute":"guest-exec","arguments":{"path":"cmd.exe","arg":["/c","icacls",sys.argv[2],"/grant","Everyone:F"],"capture-output":True}})
         import time as _t; _t.sleep(2)
         h=g.cmd({"execute":"guest-file-open","arguments":{"path":sys.argv[2],"mode":"r"}})["return"]

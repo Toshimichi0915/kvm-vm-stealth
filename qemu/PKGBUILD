@@ -299,13 +299,11 @@ prepare() {
   # install qemu-pr-helper.socket and qemu-vmsr-helper.socket to sockets.target
   sed -e 's/multi-user.target/sockets.target/g' -i $pkgbase-$pkgver/contrib/systemd/*.socket
 
-  # anti VM-detection patches
   ( cd $pkgbase-$pkgver
     patch -Np1 --binary -i ../qemu-anti-detection.patch
     patch -Np1 -i ../qemu-runtime-hypervisor-bit.patch
     patch -Np1 -i ../qemu-hw-fingerprint-ids.patch
     patch -Np1 -i ../qemu-cpuid-strip-hv-leaves.patch
-    # fw_cfg ACPI device: QEMU0002 -> PNP0C02 (motherboard resources)
     sed -i 's/aml_string("QEMU0002")/aml_string("PNP0C02")/' hw/i386/fw_cfg.c hw/nvram/fw_cfg-acpi.c
     sed -i 's/aml_device("DRAC")/aml_device("DRAM")/' hw/i386/acpi-build.c
     sed -i 's/aml_device("GPE0")/aml_device("GPEA")/; s/aml_string("GPE0 resources")/aml_string("GPEA resources")/' hw/i386/acpi-build.c
@@ -313,10 +311,8 @@ prepare() {
     sed -i 's/aml_string("CPU Hotplug resources")/aml_string("CPU Hotadd resources")/' hw/acpi/cpu.c
     sed -i 's/aml_string("PCI Hotplug resources")/aml_string("PCI Hotadd resources")/' hw/acpi/pcihp.c
     sed -i 's/aml_string("Memory Hotplug resources")/aml_string("Memory Hotadd resources")/' hw/acpi/memory_hotplug.c
-    # ACPI OEM IDs matching an ASUS/AMI bare metal board (host: ALASKA / "A M I")
     sed -i 's/#define ACPI_BUILD_APPNAME6 "INTEL "/#define ACPI_BUILD_APPNAME6 "ALASKA"/' include/hw/acpi/aml-build.h
     sed -i 's/#define ACPI_BUILD_APPNAME8 "PC8086  "/#define ACPI_BUILD_APPNAME8 "A M I   "/' include/hw/acpi/aml-build.h
-    # ACPI/AML fingerprint removal (PNP0A06->PNP0C02, DBG port, LNK/GSI names, _S5 SLP_TYP, WAET, TPM, FADT latencies, ISO flags, IRQ7). Applied after the renames above.
     patch -Np1 -i ../qemu-acpi-fingerprint.patch
   )
 

@@ -4,7 +4,7 @@
          case 0: /* soft power off */
              qemu_system_shutdown_request(SHUTDOWN_CAUSE_GUEST_SHUTDOWN);
              break;
-+        case 2: /* stealth: SLP_TYP=2 as advertised in _S5 = soft power off */
++        case 2:
 +            qemu_system_shutdown_request(SHUTDOWN_CAUSE_GUEST_SHUTDOWN);
 +            break;
          case 1:
@@ -125,8 +125,8 @@
          .rtc_century = RTC_CENTURY,
 -        .plvl2_lat = 0xfff /* C2 state not supported */,
 -        .plvl3_lat = 0xfff /* C3 state not supported */,
-+        .plvl2_lat = 0x0400, /* stealth: realistic C2 latency (QEMU uses 0xfff) */
-+        .plvl3_lat = 0x0800, /* stealth: realistic C3 latency (QEMU uses 0xfff) */
++        .plvl2_lat = 0x0400,
++        .plvl3_lat = 0x0800,
          .smi_cmd = smm_enabled ? ACPI_PORT_SMI_CMD : 0,
          .sci_int = object_property_get_uint(o, ACPI_PM_PROP_SCI_INT, NULL),
          .acpi_enable_cmd =
@@ -144,7 +144,7 @@
      Aml *crs;
      Aml *method;
 -    uint32_t irqs[] = {5, 10, 11};
-+    uint32_t irqs[] = {5, 10, 11, 7};/* stealth: add IRQ7 like real ICH boards (avoids QEMU 3-entry _PRS fingerprint) */
++    uint32_t irqs[] = {5, 10, 11, 7};
  
      dev = aml_device("%s", name);
      aml_append(dev, aml_name_decl("_HID", aml_eisaid("PNP0C0F")));
@@ -199,21 +199,10 @@
  
      dev = aml_device("LNKS");
      {
-@@ -708,6 +708,8 @@
-     Aml *pkg;
-     char *name = g_strdup_printf("%s ", str);
- 
-+    /* stealth: a few more (unused, high) slots so PRTP and PRTA do not
-+     * advertise the same package size (a QEMU fingerprint detectors look for) */
-     pkg = aml_package(128);
-     for (i = 0; i < 0x18; i++) {
-             name[3] = 'E' + (i & 0x3);
-@@ -733,6 +735,26 @@
+@@ -733,6 +733,24 @@
      return pkg;
  }
  
-+/* stealth: APIC-mode table only lists the first 0x1d entries (PCIe spec
-+ * allows a subset when _PRT is built dynamically); PIIX table stays full */
 +static Aml *build_q35_routing_table_short(const char *str)
 +{
 +    int i;
@@ -235,7 +224,7 @@
  static void build_q35_pci0_int(Aml *table)
  {
      Aml *method;
-@@ -748,9 +770,9 @@
+@@ -748,9 +766,9 @@
      aml_append(table, method);
  
      aml_append(pci0_scope,
@@ -247,7 +236,7 @@
  
      method = aml_method("_PRT", 0, AML_NOTSERIALIZED);
      {
-@@ -774,23 +796,23 @@
+@@ -774,23 +792,23 @@
      aml_append(sb_scope, build_irq_status_method());
      aml_append(sb_scope, build_iqcr_method(false));
  
@@ -288,17 +277,15 @@
  
      aml_append(table, sb_scope);
  }
-@@ -885,7 +907,8 @@
+@@ -885,7 +903,6 @@
      acpi_table_begin(&table, table_data);
      dsdt = init_aml_allocator();
  
 -    build_dbg_aml(dsdt);
-+    /* stealth: drop the QEMU debug-port OperationRegion (DBG @ 0x402) and DBUG method */
-+    /* build_dbg_aml(dsdt); */
      if (i440fx) {
          sb_scope = aml_scope("_SB");
          dev = aml_device("PCI0");
-@@ -915,7 +938,7 @@
+@@ -915,7 +932,7 @@
          if (pm->smi_on_cpuhp) {
              /* reserve SMI block resources, IO ports 0xB2, 0xB3 */
              dev = aml_device("PCI0.SMI0");
@@ -307,7 +294,7 @@
              aml_append(dev, aml_name_decl("_UID", aml_string("SMRM resources")));
              crs = aml_resource_template();
              aml_append(crs,
-@@ -957,7 +980,7 @@
+@@ -957,7 +974,7 @@
  
      scope =  aml_scope("_GPE");
      {
@@ -316,7 +303,7 @@
          if (machine->nvdimms_state->is_enabled) {
              method = aml_method("_E04", 0, AML_NOTSERIALIZED);
              aml_append(method, aml_notify(aml_name("\\_SB.NVDR"),
-@@ -1134,7 +1157,7 @@
+@@ -1134,7 +1151,7 @@
  
      /* reserve GPE0 block resources */
      dev = aml_device("GPEA");
@@ -325,20 +312,18 @@
      aml_append(dev, aml_name_decl("_UID", aml_string("GPEA resources")));
      /* device present, functioning, decoding, not shown in UI */
      aml_append(dev, aml_name_decl("_STA", aml_int(0xB)));
-@@ -1181,8 +1204,10 @@
+@@ -1181,8 +1198,8 @@
      }
  
      pkg = aml_package(4);
 -    aml_append(pkg, aml_int(0)); /* PM1a_CNT.SLP_TYP */
 -    aml_append(pkg, aml_int(0)); /* PM1b_CNT.SLP_TYP not impl. */
-+    /* stealth: real BIOSes use a non-zero SLP_TYP for S5; QEMU's all-zero
-+     * _S5 package is a known fingerprint. core.c is patched to accept type 2. */
 +    aml_append(pkg, aml_int(2)); /* PM1a_CNT.SLP_TYP */
 +    aml_append(pkg, aml_int(2)); /* PM1b_CNT.SLP_TYP not impl. */
      aml_append(pkg, aml_int(0)); /* reserved */
      aml_append(pkg, aml_int(0)); /* reserved */
      aml_append(scope, aml_name_decl("_S5", pkg));
-@@ -1214,9 +1239,9 @@
+@@ -1214,9 +1231,9 @@
  #ifdef CONFIG_TPM
      if (TPM_IS_CRB(tpm)) {
          dev = aml_device("TPM");
@@ -350,14 +335,12 @@
          crs = aml_resource_template();
          aml_append(crs, aml_memory32_fixed(TPM_CRB_ADDR_BASE,
                                             TPM_CRB_ADDR_SIZE, AML_READ_WRITE));
-@@ -2168,8 +2193,8 @@
+@@ -2168,8 +2185,6 @@
                         x86ms->oem_id, x86ms->oem_table_id, &pcms->cxl_devices_state);
      }
  
 -    acpi_add_table(table_offsets, tables_blob);
 -    build_waet(tables_blob, tables->linker, x86ms->oem_id, x86ms->oem_table_id);
-+    /* stealth: WAET (Windows VM time virtualization) table is a hypervisor beacon */
-+    /* build_waet(tables_blob, tables->linker, x86ms->oem_id, x86ms->oem_table_id); */
  
      if (pcms->wdat_enabled == true) {
          g_assert(pm.tco_io_base);
@@ -368,7 +351,7 @@
          }
          build_xrupt_override(table_data, i, i,
 -            0xd /* Flags: Active high, Level Triggered */);
-+            0x5 /* stealth: Active high, Edge triggered (real boards mix modes; QEMU always uses 0xd) */);
++            0x5);
      }
  
      if (x2apic_mode) {
@@ -379,7 +362,7 @@
      x86ms->pit = ON_OFF_AUTO_AUTO;
      x86ms->pic = ON_OFF_AUTO_AUTO;
 -    x86ms->pci_irq_mask = ACPI_BUILD_PCI_IRQS;
-+    x86ms->pci_irq_mask = ACPI_BUILD_PCI_IRQS | (1 << 7); /* stealth: extra IRQ7 identity ISO like real ICH firmware */
++    x86ms->pci_irq_mask = ACPI_BUILD_PCI_IRQS | (1 << 7);
      x86ms->oem_id = g_strndup(ACPI_BUILD_APPNAME6, 6);
      x86ms->oem_table_id = g_strndup(ACPI_BUILD_APPNAME8, 8);
      x86ms->bus_lock_ratelimit = 0;

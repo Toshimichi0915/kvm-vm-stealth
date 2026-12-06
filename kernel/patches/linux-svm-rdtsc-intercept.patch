@@ -1,25 +1,15 @@
 --- a/arch/x86/kvm/svm/svm.c	2026-11-30 20:56:47.000000000 +0900
 +++ b/arch/x86/kvm/svm/svm.c	2026-12-06 23:17:06.515620640 +0900
-@@ -3338,6 +3338,73 @@
+@@ -3338,6 +3338,63 @@
  	return kvm_emulate_hypercall(vcpu);
  }
  
-+/* stealth: RDTSC interception ------------------------------------------------
-+ * Serve the guest an "anchored" fake TSC instead of the raw host TSC so that
-+ * timing based VM detection (rdtsc deltas around VM exits) sees no hiccup.
-+ * Disabled by default: faking the TSC slows the whole guest clock whenever an
-+ * application hammers RDTSC/QPC (observed: a Unity game froze and ignored all
-+ * input while the guest clock ran at ~67%).  Enable at runtime with
-+ *   echo Y > /sys/module/kvm_amd/parameters/rdtsc_fake_enable
-+ */
 +static bool rdtsc_fake_enable = false;
 +module_param_named(rdtsc_fake_enable, rdtsc_fake_enable, bool, 0644);
 +
-+/* mode 0: advance the fake TSC by (real delta / rdtsc_fake_div) */
 +static uint rdtsc_fake_div = 16;
 +module_param_named(rdtsc_fake_div, rdtsc_fake_div, uint, 0644);
 +
-+/* 0 = divide the delta, 1 = subtract a fixed per-read overhead */
 +static uint rdtsc_fake_mode = 1;
 +module_param_named(rdtsc_fake_mode, rdtsc_fake_mode, uint, 0644);
 +
@@ -74,7 +64,7 @@
  static int (*const svm_exit_handlers[])(struct kvm_vcpu *vcpu) = {
  	[SVM_EXIT_READ_CR0]			= cr_interception,
  	[SVM_EXIT_READ_CR3]			= cr_interception,
-@@ -3395,6 +3462,7 @@
+@@ -3395,6 +3452,7 @@
  	[SVM_EXIT_CLGI]				= clgi_interception,
  	[SVM_EXIT_SKINIT]			= skinit_interception,
  	[SVM_EXIT_RDTSCP]			= kvm_handle_invalid_op,

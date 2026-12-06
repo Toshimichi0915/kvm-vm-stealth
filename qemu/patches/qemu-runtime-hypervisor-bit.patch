@@ -1,15 +1,9 @@
 --- a/target/i386/cpu.c
 +++ b/target/i386/cpu.c
-@@ -10388,6 +10388,22 @@
+@@ -10388,6 +10388,16 @@
      bool value;
  
      if (dev->realized) {
-+        /*
-+         * The hypervisor bit can be toggled at runtime: the guest CPUID
-+         * table is re-sent to the kernel, so software started later sees a
-+         * bare-metal machine while the guest keeps the Hyper-V interfaces it
-+         * negotiated at boot.
-+         */
 +#ifdef CONFIG_KVM
 +        if (kvm_enabled() && !strcmp(name, "hypervisor")) {
 +            if (!visit_type_bool(v, name, &value, errp)) {
@@ -25,24 +19,10 @@
      }
 --- a/target/i386/kvm/kvm.c
 +++ b/target/i386/kvm/kvm.c
-@@ -2533,6 +2533,54 @@
+@@ -2533,6 +2533,40 @@
      return r;
  }
  
-+/**
-+ * kvm_x86_set_hypervisor_bit():
-+ * @cs: the vCPU
-+ * @enable: whether CPUID.1:ECX[31] ("hypervisor present") should be visible
-+ *
-+ * Fetches the CPUID table KVM currently has for @cs, flips the hypervisor
-+ * bit and hands the table back.  The guest therefore keeps using the
-+ * paravirtualized timers/interfaces it negotiated at boot while software
-+ * started later sees a bare metal machine.
-+ *
-+ * The vCPU must not be in guest mode: KVM_RUN holds vcpu->mutex for the
-+ * whole run, so callers should pause the VM first (or accept a short stall
-+ * until the next exit).
-+ */
 +void kvm_x86_set_hypervisor_bit(CPUState *cs, bool enable)
 +{
 +    X86CPU *cpu = X86_CPU(cs);

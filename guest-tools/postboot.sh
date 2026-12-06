@@ -1,5 +1,4 @@
 #!/bin/bash
-# one-shot verification after rebooting into the patched kernel
 LOG=/home/toshimichi/vm-stealth-bits/autotest.log
 H=/home/toshimichi/vm-stealth-bits
 V="virsh -c qemu:///system"; D=win11-stealth

@@ -1,0 +1,23 @@
+--- a/arch/x86/kvm/cpuid.c
++++ b/arch/x86/kvm/cpuid.c
+@@ -198,7 +198,19 @@
+ 		    e2[i].index != orig->index ||
+ 		    e2[i].flags != orig->flags ||
+ 		    e2[i].eax != orig->eax || e2[i].ebx != orig->ebx ||
+-		    e2[i].ecx != orig->ecx || e2[i].edx != orig->edx)
++		    e2[i].edx != orig->edx)
++			return -EINVAL;
++
++		/*
++		 * The hypervisor-present bit does not affect the core vCPU
++		 * model (nothing in the MMU/emulation depends on it), so let
++		 * userspace toggle it at runtime.  This allows a VMM to hide
++		 * hypervisor detection from a guest that has already
++		 * negotiated paravirtual features at boot.
++		 */
++		if (e2[i].ecx != orig->ecx &&
++		    (e2[i].function != 1 ||
++		     (e2[i].ecx ^ orig->ecx) != (1u << 31)))
+ 			return -EINVAL;
+ 	}
+ 

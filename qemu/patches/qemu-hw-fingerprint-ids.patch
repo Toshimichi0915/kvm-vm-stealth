@@ -1,0 +1,124 @@
+--- a/hw/audio/intel-hda.c
++++ b/hw/audio/intel-hda.c
+@@ -1254,6 +1254,8 @@
+     PCIDeviceClass *k = PCI_DEVICE_CLASS(klass);
+ 
+     k->device_id = 0x293e;
++    k->subsystem_vendor_id = 0x1043;
++    k->subsystem_id = 0x8877;
+     k->revision = 3;
+     set_bit(DEVICE_CATEGORY_SOUND, dc->categories);
+     dc->desc = "Intel HD Audio Controller (ich9)";
+--- a/hw/display/vga-pci.c
++++ b/hw/display/vga-pci.c
+@@ -355,8 +355,10 @@
+     PCIDeviceClass *k = PCI_DEVICE_CLASS(klass);
+     AcpiDevAmlIfClass *adevc = ACPI_DEV_AML_IF_CLASS(klass);
+ 
+-    k->vendor_id = PCI_VENDOR_ID_QEMU;
+-    k->device_id = PCI_DEVICE_ID_QEMU_VGA;
++    k->vendor_id = 0x8086;
++    k->device_id = 0x4680;
++    k->subsystem_vendor_id = 0x1043;
++    k->subsystem_id = 0x8877;
+     dc->vmsd = &vmstate_vga_pci;
+     set_bit(DEVICE_CATEGORY_DISPLAY, dc->categories);
+     adevc->build_dev_aml = build_vga_aml;
+--- a/hw/i2c/smbus_ich9.c
++++ b/hw/i2c/smbus_ich9.c
+@@ -120,6 +120,8 @@
+ 
+     k->vendor_id = PCI_VENDOR_ID_INTEL;
+     k->device_id = PCI_DEVICE_ID_INTEL_ICH9_6;
++    k->subsystem_vendor_id = 0x1043;
++    k->subsystem_id = 0x8877;
+     k->revision = ICH9_A2_SMB_REVISION;
+     k->class_id = PCI_CLASS_SERIAL_SMBUS;
+     dc->vmsd = &vmstate_ich9_smbus;
+--- a/hw/ide/ich.c
++++ b/hw/ide/ich.c
+@@ -185,6 +185,8 @@
+     k->exit = pci_ich9_uninit;
+     k->vendor_id = PCI_VENDOR_ID_INTEL;
+     k->device_id = PCI_DEVICE_ID_INTEL_82801IR;
++    k->subsystem_vendor_id = 0x1043;
++    k->subsystem_id = 0x8877;
+     k->revision = 0x02;
+     k->class_id = PCI_CLASS_STORAGE_SATA;
+     dc->vmsd = &vmstate_ich9_ahci;
+--- a/hw/isa/lpc_ich9.c
++++ b/hw/isa/lpc_ich9.c
+@@ -897,6 +897,8 @@
+     dc->desc = "ICH9 LPC bridge";
+     k->vendor_id = PCI_VENDOR_ID_INTEL;
+     k->device_id = PCI_DEVICE_ID_INTEL_ICH9_8;
++    k->subsystem_vendor_id = 0x1043;
++    k->subsystem_id = 0x8877;
+     k->revision = ICH9_A2_LPC_REVISION;
+     k->class_id = PCI_CLASS_BRIDGE_ISA;
+     /*
+--- a/hw/pci-host/q35.c
++++ b/hw/pci-host/q35.c
+@@ -704,6 +704,8 @@
+      * chipset.
+      */
+     k->device_id = PCI_DEVICE_ID_INTEL_P35_MCH;
++    k->subsystem_vendor_id = 0x1043;
++    k->subsystem_id = 0x8877;
+     k->revision = MCH_HOST_BRIDGE_REVISION_DEFAULT;
+     k->class_id = PCI_CLASS_BRIDGE_HOST;
+     /*
+--- a/hw/pci-bridge/gen_pcie_root_port.c
++++ b/hw/pci-bridge/gen_pcie_root_port.c
+@@ -141,8 +141,8 @@
+     PCIDeviceClass *k = PCI_DEVICE_CLASS(klass);
+     PCIERootPortClass *rpc = PCIE_ROOT_PORT_CLASS(klass);
+ 
+-    k->vendor_id = PCI_VENDOR_ID_REDHAT;
+-    k->device_id = PCI_DEVICE_ID_REDHAT_PCIE_RP;
++    k->vendor_id = 0x8086;
++    k->device_id = 0x2940;
+     dc->desc = "PCI Express Root Port";
+     dc->vmsd = &vmstate_rp_dev;
+     device_class_set_props(dc, gen_rp_props);
+--- a/hw/pci-bridge/pci_bridge_dev.c
++++ b/hw/pci-bridge/pci_bridge_dev.c
+@@ -249,8 +249,8 @@
+     k->realize = pci_bridge_dev_realize;
+     k->exit = pci_bridge_dev_exitfn;
+     k->config_write = pci_bridge_dev_write_config;
+-    k->vendor_id = PCI_VENDOR_ID_REDHAT;
+-    k->device_id = PCI_DEVICE_ID_REDHAT_BRIDGE;
++    k->vendor_id = 0x8086;
++    k->device_id = 0x244e;
+     k->class_id = PCI_CLASS_BRIDGE_PCI;
+     dc->desc = "Standard PCI Bridge";
+     device_class_set_legacy_reset(dc, qdev_pci_bridge_dev_reset);
+--- a/hw/usb/hcd-xhci-pci.c
++++ b/hw/usb/hcd-xhci-pci.c
+@@ -277,8 +277,8 @@
+ {
+     PCIDeviceClass *k = PCI_DEVICE_CLASS(klass);
+ 
+-    k->vendor_id    = PCI_VENDOR_ID_REDHAT;
+-    k->device_id    = PCI_DEVICE_ID_REDHAT_XHCI;
++    k->vendor_id    = 0x8086;
++    k->device_id    = 0xa12f;
+     k->revision     = 0x01;
+ }
+ 
+--- a/hw/misc/ivshmem-pci.c
++++ b/hw/misc/ivshmem-pci.c
+@@ -1011,8 +1011,10 @@
+     k->realize = ivshmem_common_realize;
+     k->exit = ivshmem_exit;
+     k->config_write = ivshmem_write_config;
+-    k->vendor_id = PCI_VENDOR_ID_IVSHMEM;
+-    k->device_id = PCI_DEVICE_ID_IVSHMEM;
++    k->vendor_id = 0x1022;
++    k->device_id = 0x14e8;
++    k->subsystem_vendor_id = 0x1043;
++    k->subsystem_id = 0x8a14;
+     k->class_id = PCI_CLASS_MEMORY_RAM;
+     k->revision = 1;
+     device_class_set_legacy_reset(dc, ivshmem_reset);

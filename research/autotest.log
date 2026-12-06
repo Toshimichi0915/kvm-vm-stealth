@@ -1,0 +1,44 @@
+=== 2026-12-05T08:43:20+09:00 kernel=7.3.7-arch1-1.1 ===
+Domain 'win11-stealth' started
+
+--- bit before ---
+/machine/unattached/device[15] -> true
+/machine/unattached/device[16] -> true
+--- bit hidden OK ---
+/machine/unattached/device[14] -> false
+/machine/unattached/device[15] -> false
+/machine/unattached/device[16] -> false
+--- processes ---
+exit=1
+
+Name                   Id       CPU
+----                   --       ---
+start_protected_game 4092 19.359375
+
+
+
+
+ERR: 
+--- steam log ---
+exit=0
+[2026-12-05 08:48:55] GameAction [AppID 4262460, ActionID 1] : LaunchApp changed task to SiteLicenseSeatCheckout with ""
+[2026-12-05 08:48:55] GameAction [AppID 4262460, ActionID 1] : LaunchApp changed task to DelayLaunch with ""
+[2026-12-05 08:48:55] GameAction [AppID 4262460, ActionID 1] : LaunchApp changed task to CreatingProcess with ""
+[2026-12-05 08:48:55] GameAction [AppID 4262460, ActionID 1] : LaunchApp waiting for user response to CreatingProcess ""
+[2026-12-05 08:48:55] GameAction [AppID 4262460, ActionID 1] : LaunchApp continues with user response "CreatingProcess"
+[2026-12-05 08:48:55] Forced create of Win32Event but it already existed
+[2026-12-05 08:48:55] Forced create of Win32Event but it already existed
+[2026-12-05 08:48:55] Game process added : AppID 4262460 ""C:\Program Files (x86)\Steam\steamapps\common\Rob Run\start_protected_game.exe"", ProcID 4092, IP 0.0.0.0:0
+[2026-12-05 08:48:55] GameAction [AppID 4262460, ActionID 1] : LaunchApp changed task to WaitingGameWindow with ""
+[2026-12-05 08:48:55] GameAction [AppID 4262460, ActionID 1] : LaunchApp changed task to Completed with ""
+
+
+ERR: 
+--- windows ---
+cmd :: 管理者: C:\Windows\SYSTEM32\cmd.exe
+NVIDIA Overlay :: NVIDIA GeForce Overlay DT
+PowerToys.QuickAccess :: PowerToys Quick Access (Preview)
+Spotify :: Spotify Premium
+start_protected_game :: ROB RUN
+TextInputHost :: Windows 入力エクスペリエンス
+=== done 2026-12-05T08:50:39+09:00 ===

@@ -1,0 +1,92 @@
+--- a/target/i386/cpu.c
++++ b/target/i386/cpu.c
+@@ -10388,6 +10388,22 @@
+     bool value;
+ 
+     if (dev->realized) {
++        /*
++         * The hypervisor bit can be toggled at runtime: the guest CPUID
++         * table is re-sent to the kernel, so software started later sees a
++         * bare-metal machine while the guest keeps the Hyper-V interfaces it
++         * negotiated at boot.
++         */
++#ifdef CONFIG_KVM
++        if (kvm_enabled() && !strcmp(name, "hypervisor")) {
++            if (!visit_type_bool(v, name, &value, errp)) {
++                return;
++            }
++            kvm_x86_set_hypervisor_bit(CPU(dev), value);
++            cpu->env.user_features[fp->w] |= fp->mask;
++            return;
++        }
++#endif
+         qdev_prop_set_after_realize(dev, name, errp);
+         return;
+     }
+--- a/target/i386/kvm/kvm.c
++++ b/target/i386/kvm/kvm.c
+@@ -2533,6 +2533,54 @@
+     return r;
+ }
+ 
++/**
++ * kvm_x86_set_hypervisor_bit():
++ * @cs: the vCPU
++ * @enable: whether CPUID.1:ECX[31] ("hypervisor present") should be visible
++ *
++ * Fetches the CPUID table KVM currently has for @cs, flips the hypervisor
++ * bit and hands the table back.  The guest therefore keeps using the
++ * paravirtualized timers/interfaces it negotiated at boot while software
++ * started later sees a bare metal machine.
++ *
++ * The vCPU must not be in guest mode: KVM_RUN holds vcpu->mutex for the
++ * whole run, so callers should pause the VM first (or accept a short stall
++ * until the next exit).
++ */
++void kvm_x86_set_hypervisor_bit(CPUState *cs, bool enable)
++{
++    X86CPU *cpu = X86_CPU(cs);
++    g_autofree struct kvm_cpuid2 *cpuid = NULL;
++    struct kvm_cpuid_entry2 *entry;
++
++    cpuid = g_malloc0(sizeof(*cpuid) +
++                      KVM_MAX_CPUID_ENTRIES * sizeof(struct kvm_cpuid_entry2));
++    cpuid->nent = KVM_MAX_CPUID_ENTRIES;
++
++    if (kvm_vcpu_ioctl(cs, KVM_GET_CPUID2, cpuid) < 0) {
++        error_report("Failed to read guest CPUID: %s", strerror(errno));
++        return;
++    }
++
++    entry = cpuid_find_entry(cpuid, 1, 0);
++    if (!entry) {
++        return;
++    }
++
++    if (enable) {
++        entry->ecx |= CPUID_EXT_HYPERVISOR;
++        cpu->env.features[FEAT_1_ECX] |= CPUID_EXT_HYPERVISOR;
++    } else {
++        entry->ecx &= ~CPUID_EXT_HYPERVISOR;
++        cpu->env.features[FEAT_1_ECX] &= ~CPUID_EXT_HYPERVISOR;
++    }
++
++    if (kvm_vcpu_ioctl(cs, KVM_SET_CPUID2, cpuid) < 0) {
++        error_report("Failed to update CPUID hypervisor bit: %s",
++                     strerror(errno));
++    }
++}
++
+ int kvm_arch_destroy_vcpu(CPUState *cs)
+ {
+     X86CPU *cpu = X86_CPU(cs);
+--- a/target/i386/kvm/kvm_i386.h
++++ b/target/i386/kvm/kvm_i386.h
+@@ -72,6 +72,7 @@
+ uint32_t cpuid_entry_get_reg(struct kvm_cpuid_entry2 *entry, int reg);
+ uint32_t kvm_x86_build_cpuid(CPUX86State *env, struct kvm_cpuid_entry2 *entries,
+                              uint32_t cpuid_i);
++void kvm_x86_set_hypervisor_bit(CPUState *cs, bool enable);
+ #endif /* CONFIG_KVM */
+ 
+ void kvm_smm_cpu_address_space_init(X86CPU *cpu);

@@ -1,7 +1,5 @@
 # kvm-vm-stealth — Windows 11 KVM ゲストで EAC (Easy Anti-Cheat EOS) を回避する
 
-最終更新: 2026-12-06 (夜)
-
 ## 目的と結果
 
 - Ryzen 9 9950X + RTX 4060 Ti パススルー + Looking Glass の Windows 11 ゲストで、
@@ -124,15 +122,6 @@ sudo modprobe -r kvm_amd kvm && sudo modprobe kvm_amd
 - タスクスケジューラ `RR` (対話セッション, `rr.bat` = `steam://rungameid/4262460`)。`schtasks /change /ru ... /it` を実行すると `LogonType=Password` (セッション 0) に変わるので、セッション 1 でスクリプトを走らせるときは `RR` の XML を複製して使う
 - `TdrDelay` を 30 に設定 (BSOD 0x116 TDR 対策)
 - デスクトップのスクリーンショットは GDI (`CopyFromScreen`) では撮れない (排他的フルスクリーン)。`PrintScreen` → クリップボードは可能だが Snipping Tool のオーバーレイが前面に出て入力を妨げるので注意
-
-## 分かっている問題 / 残課題
-
-- 残る VMAWare 検出 7 件のうち EAC が参照しているものは不明 (現状プレイ可能なので放置)
-- ゲストで Spotify, ffmpeg (virtcambridge), Logitech G HUB が常駐して CPU を消費
-- Q35 ホストブリッジ (8086:29c0) のデバイス ID は変更できない (Windows が起動しなくなる)。PCI ブリッジ (ヘッダタイプ 1) は `subsystem_vendor_id` を持てない (QEMU の assert で落ちる)
-- ホストが数回ハングしたことがある (VM 起動/リセット中、S3 復帰直後)。原因未特定
-- セキュリティソフト (Smart App Control) が署名なしツールの実行を拒むため、ゲストでのテストツールは署名または VS でビルドしたものを使う
-- EAC 仕様変更やゲーム側アップデートで再検出される可能性がある。その場合は `research/` と `guest-tests/` の VMAWare デバッグビルドで検出理由を特定し、`qemu-acpi-fingerprint.patch` と同様に指紋を潰す
 
 ## 参照
 

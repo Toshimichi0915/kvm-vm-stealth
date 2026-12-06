@@ -33,7 +33,6 @@
 | `libvirt/win11-stealth_VARS.fd`, `VARS.fd.bak` | OVMF の NVRAM 変数ストアのバックアップ。 |
 | `guest-tools/` | ホストからゲストを操作するスクリプト (`ga.py` = QGA over COM1 isa-serial ソケット、`vmaware-check.sh`、`setbit.sh`/`stealth-on.sh`/`stealth-off.sh` = CPUID hypervisor bit のトグル、他)。 |
 | `guest-tests/` | ゲスト内でコンパイルする CPUID プローブ、VMAWare デバッグビルドのバッチ。 |
-| `research/` | ゲストの PCI/Enum 一覧、VMAware の検出ログ、スクリーンショット。 |
 
 ## VM 定義の運用 (2026-12-07 時点)
 

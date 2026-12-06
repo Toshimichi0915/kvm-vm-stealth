@@ -1,6 +1,0 @@
-cmd :: 管理者: C:\Windows\SYSTEM32\cmd.exe
-NVIDIA Overlay :: NVIDIA GeForce Overlay DT
-PowerToys.QuickAccess :: PowerToys Quick Access (Preview)
-Spotify :: Spotify Premium
-start_protected_game :: ROB RUN
-TextInputHost :: Windows 入力エクスペリエンス

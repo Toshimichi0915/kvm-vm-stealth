@@ -12,17 +12,9 @@
 | `kernel/build-modules.sh` | KVM モジュールの再ビルド/インストール手順 (`kvm-amd` / `kvm-intel` は CPU から判定)。 |
 | `kernel/modules/` | 現在インストール済みの `kvm.ko.zst`, `kvm-amd.ko.zst`。 |
 | `libvirt/templates/win11.xml.in`, `libvirt/gen-domain.sh`, `libvirt/host.conf.example` | VM 定義のテンプレートと生成スクリプト。ホスト固有の値 (パススルーデバイス、CPU ピン留め、SMBIOS、QEMU 実行ユーザーの UID など) は実行時に検出する。人によって変わる選択肢 (追加デバイス、メモリ、vCPU など) は `host.conf` に書く。このファイルは gitignore されており、初回実行時に `host.conf.example` からコピーされる。 |
-| `libvirt/variants/` | 統廃合前の旧定義 (win11, win11-avic, win11-hidevm, win11-hidevm-avic) の NVRAM バックアップ。 |
 | `libvirt/win11-stealth_VARS.fd`, `VARS.fd.bak` | OVMF の NVRAM 変数ストアのバックアップ。 |
 | `guest-tools/` | ホストからゲストを操作するスクリプト (`ga.py` = QGA over COM1 isa-serial ソケット、`vmaware-check.sh`、`setbit.sh`/`stealth-on.sh`/`stealth-off.sh` = CPUID hypervisor bit のトグル、`postboot.sh` と `install-autotest.sh` = 起動時自動検証、他)。 |
 | `guest-tests/` | ゲスト内でコンパイルする CPUID プローブ、VMAWare デバッグビルドのバッチ。 |
-
-## VM 定義の運用 (2026-12-07 時点)
-
-- `win11` … stealth + Enlightenment + AVIC (メイン, EAC 対応)。**推奨構成**: `hyperv` (`relaxed/vapic/spinlocks/vpindex/runtime/synic/stimer/frequencies/tlbflush/ipi/avic`), `hypervclock`, `pit tickpolicy=discard`, `-overcommit cpu-pm=on`。EAC 通過を確認済み (2026-12-07)。
-- `win11-stealth` … Enlightenment なし (保险)。EAC が Hyper-V インターフェースを検出するようになった場合の代替。
-- 旧 `win11` / `win11-avic` / `win11-hidevm` / `win11-hidevm-avic` は削除 (同一ディスクを共有する XML のバリエーションだった)。NVRAM のバックアップは `libvirt/variants/`。
-- どちらの定義も同じ GPU / NVMe / USB コントローラをパススルーするため同時起動は不可。
 
 ### VM 定義の生成
 

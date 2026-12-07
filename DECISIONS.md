@@ -51,13 +51,3 @@
 
 - 現状: ゲストメモリはホストの 1/4 (GiB 単位に切り捨て)、QGA ソケットは `/var/lib/libvirt/qemu/<ドメイン名>.agent`。マシンタイプ、追加デバイス (XML 断片)、vCPU 数、メモリは `libvirt/host.conf` (gitignore 済み、初回実行時に `host.conf.example` からコピー) で指定し、例の既定は追加デバイスなし。エージェントが決めた値で、人の承認はまだ。
 - 判断すること: これらを承認するか。
-
-## 11. 既存ドメインの再定義
-
-- 現状: 登録済みの `win11` / `win11-stealth` は旧定義のまま (メモリ 32 GiB、QGA ソケット `f16x86_64.agent`)。`gen-domain.sh NAME --define` で再定義すれば UUID / MAC / NVRAM は引き継いだまま新しい構成になるが、起動中のドメインには次回起動時から反映される。
-- 判断すること: いつ再定義するか。
-
-## 12. SMBIOS のシリアル
-
-- 現状: `gen-domain.sh` は `/sys/class/dmi/id/` のシリアル (system / baseBoard / chassis) を root でなければ読めないため、通常ユーザーで実行するとそのエントリを省略する。
-- 判断すること: 省略したままにするか、`sudo` で実行して実物のシリアルを入れるか。

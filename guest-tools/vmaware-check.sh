@@ -1,7 +1,8 @@
 #!/bin/bash
 set -u
 cd "$(dirname "$0")"
-./ga.py exec cmd.exe /c "cd /d C:\\Windows\\Temp && C:\\Users\\toshimichi\\Downloads\\vmaware32.exe --json" >/dev/null 2>&1
+GUEST_USER="${GUEST_USER:-$USER}"
+./ga.py exec cmd.exe /c "cd /d C:\\Windows\\Temp && C:\\Users\\$GUEST_USER\\Downloads\\vmaware32.exe --json" >/dev/null 2>&1
 ./ga.py read 'C:\Windows\Temp\results.json' 2>/dev/null | python3 -c '
 import json,sys
 d=json.load(sys.stdin)

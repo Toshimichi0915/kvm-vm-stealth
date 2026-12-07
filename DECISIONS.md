@@ -9,12 +9,12 @@
 
 ## 2. hugepages
 
-- 提案: 1 GiB ページをゲストメモリ分 (32 GiB なら 32 個) `vm.nr_hugepages` で予約し (`/etc/sysctl.d/` で恒久化)、XML に `<memoryBacking>` で hugepages を指定する。
-- 現状: 未実施 (ホスト `vm.nr_hugepages = 0`、`win11.xml` / `win11-stealth.xml` ともに `memoryBacking` なし)。
+- 提案: 1 GiB ページをゲストメモリ分だけ `vm.nr_hugepages` で予約し (`/etc/sysctl.d/` で恒久化)、XML に `<memoryBacking>` で hugepages を指定する。
+- 現状: 未実施 (ホスト `vm.nr_hugepages = 0`、テンプレートに `memoryBacking` なし)。ゲストメモリは `gen-domain.sh` がホストの 1/4 (このホストでは 30 GiB) を既定で割り当てる。
 
 ## 3. vCPU 用コアの governor
 
-- 提案: vCPU を載せるコア 8-15, 24-31 の `scaling_governor` を `performance` にする。
+- 提案: vCPU を載せるダイ (このホストでは cpu 8-15, 24-31) の `scaling_governor` を `performance` にする。
 - 現状: 未実施 (すべて `powersave`、恒久化設定なし)。
 
 ## 4. BitLocker と TPM
@@ -29,8 +29,8 @@
 
 ## 6. `win11.xml` の NIC MAC
 
-- 現状: `win11.xml` は QEMU 既定の OUI `52:54:00` のまま。`win11-stealth.xml` は実 OUI `04:d4:c4` (ASUSTeK) に変更済み。
-- 判断すること: `win11.xml` も実 OUI に変えるか (変更すると Windows のネットワークプロファイルが作り直される)。
+- 現状: `win11` は QEMU 既定の OUI `52:54:00` のまま。`win11-stealth` は実 OUI `04:d4:c4` (ASUSTeK) に変更済み。`gen-domain.sh` は既存の定義から MAC を引き継ぐため、新しいドメインでのみ `host.conf` の `MAC_PREFIX` が効く。
+- 判断すること: `win11` も実 OUI に変えるか (変更すると Windows のネットワークプロファイルが作り直される)。
 
 ## 7. RDTSC 偽装パッチの扱い
 
@@ -46,3 +46,18 @@
 
 - 現状: Q35 ホストブリッジ (8086:29c0) のデバイス ID を変更すると Windows が起動しなくなる。PCI ブリッジ (ヘッダタイプ 1) は `subsystem_vendor_id` を持てず、設定すると QEMU が assert で落ちる。
 - 判断すること: この制約を受け入れるか、回避策を検討するか。
+
+## 10. `gen-domain.sh` の既定値
+
+- 現状: ゲストメモリはホストの 1/4 (GiB 単位に切り捨て)、QGA ソケットは `/var/lib/libvirt/qemu/<ドメイン名>.agent`。マシンタイプ、追加デバイス (XML 断片)、vCPU 数、メモリは `libvirt/host.conf` (gitignore 済み、初回実行時に `host.conf.example` からコピー) で指定し、例の既定は追加デバイスなし。エージェントが決めた値で、人の承認はまだ。
+- 判断すること: これらを承認するか。
+
+## 11. 既存ドメインの再定義
+
+- 現状: 登録済みの `win11` / `win11-stealth` は旧定義のまま (メモリ 32 GiB、QGA ソケット `f16x86_64.agent`)。`gen-domain.sh NAME --define` で再定義すれば UUID / MAC / NVRAM は引き継いだまま新しい構成になるが、起動中のドメインには次回起動時から反映される。
+- 判断すること: いつ再定義するか。
+
+## 12. SMBIOS のシリアル
+
+- 現状: `gen-domain.sh` は `/sys/class/dmi/id/` のシリアル (system / baseBoard / chassis) を root でなければ読めないため、通常ユーザーで実行するとそのエントリを省略する。
+- 判断すること: 省略したままにするか、`sudo` で実行して実物のシリアルを入れるか。

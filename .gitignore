@@ -1,0 +1,2 @@
+# ホスト固有の設定 (libvirt/host.conf.example からコピーして編集する)
+libvirt/host.conf

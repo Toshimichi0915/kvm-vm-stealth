@@ -1,19 +1,5 @@
 # kvm-vm-stealth — Windows 11 KVM ゲストで EAC (Easy Anti-Cheat EOS) を回避する
 
-## 目的と結果
-
-- Ryzen 9 9950X + RTX 4060 Ti パススルー + Looking Glass の Windows 11 ゲストで、
-  Easy Anti-Cheat 保護の Steam ゲーム「ROB RUN」(appid 4262460) を起動できるようにする。
-- **結果: 起動・入力・プレイ可能**。EAC の拒否コード `206` (仮想マシン上では稼働できません) は解消。
-  VMAware の検出数は 13 → 7 / 84 (非 Enlightenment 構成)。**Enlightenment + AVIC を有効にしても EAC は通過** (検出数は 11 に増えるが
-  EAC は Hyper-V インターフェースを VM の証拠として扱わない)。このため推奨構成は Enlightenment + AVIC 有効 (性能が良い)。
-  旧定義との違いは性能面では Enlightenment の有無だけで、パッチ自体にランタイムコストはない。
-- 「ゲームが起動するのに一切入力を受け付けない」問題の原因は、**RDTSC 偽装によりゲストの時計が
-  実時間の約 67% に遅れる**ことだった (RDTSC/QPC を多用する Unity ゲームがほぼ停止)。
-  `rdtsc_fake_enable` は既定で無効化した。
-
-人間の判断が必要な未承認の事項は [DECISIONS.md](DECISIONS.md)。
-
 ## 構成 (ディレクトリ)
 
 | パス | 内容 |
@@ -23,28 +9,73 @@
 | `qemu/packages/` | ビルド済みパッケージ (qemu-common, qemu-system-x86, qemu-system-x86-firmware)。 |
 | `kernel/PKGBUILD`, `kernel/config.x86_64` | カスタムカーネル `7.3.7-arch1-1.1` (ABS + `linux-allow-runtime-hypervisor-bit.patch`)。 |
 | `kernel/patches/` | KVM 側の 3 パッチ (`make M=arch/x86/kvm` でモジュールだけ再ビルド可能)。 |
-| `kernel/build-modules.sh` | KVM モジュールの再ビルド/インストール手順。 |
+| `kernel/build-modules.sh` | KVM モジュールの再ビルド/インストール手順 (`kvm-amd` / `kvm-intel` は CPU から判定)。 |
 | `kernel/modules/` | 現在インストール済みの `kvm.ko.zst`, `kvm-amd.ko.zst`。 |
-| `libvirt/win11.xml` | **推奨構成 (現在の `win11`)**: stealth 設定 + Hyper-V Enlightenment + AVIC (`relaxed/vapic/spinlocks/vpindex/runtime/synic/stimer/frequencies/tlbflush/ipi/avic`, `hypervclock`, `pit tickpolicy=discard`, `-overcommit cpu-pm=on`)。EAC 通過を確認済み (2026-12-07)。 |
-| `libvirt/win11-stealth.xml` | 保险用の非 Enlightenment 構成 (現在の `win11-stealth`)。EAC が Hyper-V インターフェースを検出するようになった場合の代替。 |
-| `libvirt/variants/` | 統廃合前の旧定義 (win11, win11-avic, win11-hidevm, win11-hidevm-avic) と各 NVRAM のバックアップ。 |
+| `libvirt/templates/win11.xml.in`, `libvirt/gen-domain.sh`, `libvirt/host.conf.example` | VM 定義のテンプレートと生成スクリプト。ホスト固有の値 (パススルーデバイス、CPU ピン留め、SMBIOS、QEMU 実行ユーザーの UID など) は実行時に検出する。人によって変わる選択肢 (追加デバイス、メモリ、vCPU など) は `host.conf` に書く。このファイルは gitignore されており、初回実行時に `host.conf.example` からコピーされる。 |
+| `libvirt/variants/` | 統廃合前の旧定義 (win11, win11-avic, win11-hidevm, win11-hidevm-avic) の NVRAM バックアップ。 |
 | `libvirt/win11-stealth_VARS.fd`, `VARS.fd.bak` | OVMF の NVRAM 変数ストアのバックアップ。 |
-| `guest-tools/` | ホストからゲストを操作するスクリプト (`ga.py` = QGA over COM1 isa-serial ソケット、`vmaware-check.sh`、`setbit.sh`/`stealth-on.sh`/`stealth-off.sh` = CPUID hypervisor bit のトグル、他)。 |
+| `guest-tools/` | ホストからゲストを操作するスクリプト (`ga.py` = QGA over COM1 isa-serial ソケット、`vmaware-check.sh`、`setbit.sh`/`stealth-on.sh`/`stealth-off.sh` = CPUID hypervisor bit のトグル、`postboot.sh` と `install-autotest.sh` = 起動時自動検証、他)。 |
 | `guest-tests/` | ゲスト内でコンパイルする CPUID プローブ、VMAWare デバッグビルドのバッチ。 |
 
 ## VM 定義の運用 (2026-12-07 時点)
 
-- `win11` … stealth + Enlightenment + AVIC (メイン, EAC 対応)
-- `win11-stealth` … Enlightenment なし (保险)
-- 旧 `win11` / `win11-avic` / `win11-hidevm` / `win11-hidevm-avic` は削除 (同一ディスクを共有する XML のバリエーションだった)。バックアップは `libvirt/variants/`。
+- `win11` … stealth + Enlightenment + AVIC (メイン, EAC 対応)。**推奨構成**: `hyperv` (`relaxed/vapic/spinlocks/vpindex/runtime/synic/stimer/frequencies/tlbflush/ipi/avic`), `hypervclock`, `pit tickpolicy=discard`, `-overcommit cpu-pm=on`。EAC 通過を確認済み (2026-12-07)。
+- `win11-stealth` … Enlightenment なし (保险)。EAC が Hyper-V インターフェースを検出するようになった場合の代替。
+- 旧 `win11` / `win11-avic` / `win11-hidevm` / `win11-hidevm-avic` は削除 (同一ディスクを共有する XML のバリエーションだった)。NVRAM のバックアップは `libvirt/variants/`。
 - どちらの定義も同じ GPU / NVMe / USB コントローラをパススルーするため同時起動は不可。
 
-## ホスト環境
+### VM 定義の生成
+
+```bash
+cd libvirt
+./gen-domain.sh win11 --print                                  # 現在のホストの値で生成して表示
+./gen-domain.sh win11 --define                                 # virsh define
+./gen-domain.sh win11-stealth --no-enlightenment --define     # win11-stealth 相当
+```
+
+`gen-domain.sh` が行うこと:
+
+- パススルー: `vfio-pci` に割り当て済みの全デバイスを `/sys/bus/pci/drivers/vfio-pci/` から列挙し、クラス別に固定のゲストスロットへ (GPU → `06:00.0`, HD Audio → `07:00.0`, ブートドライブ → `09:00.0`, USB コントローラ → `0a:00.0`)。既存ゲストの構成を変えないため。
+- CPU: vCPU は cpu0 と別のダイ (CCD) の全論理 CPU に、エミュレータは cpu0 のダイの先頭 2 コアにピン留め。ダイが 1 つなら先頭 2 コアをエミュレータに、残りを vCPU にする。
+- SMBIOS: `/sys/class/dmi/id/` の値をそのまま写す。シリアルは root しか読めないため、含めるには `sudo` で実行する。
+- QEMU 実行ユーザー (`/etc/libvirt/qemu.conf` の `user`) の UID から `<audio runtimeDir>` を生成。
+- 既存の定義がある場合、UUID / MAC / NVRAM のパスはそれを引き継ぐ。無い場合は libvirt に自動生成させる (MAC の OUI は `host.conf` の `MAC_PREFIX` で指定可)。
+- テンプレートにないデバイスは追加しない。追加する場合は `host.conf` の `EXTRA_DEVICES` / `EXTRA_COMMANDLINE` に書く (下記「追加デバイス」)。
+- QGA のソケットは `/var/lib/libvirt/qemu/<ドメイン名>.agent`。`ga.py` は `virsh dumpxml` からこのパスを読む。
+
+選択肢 (マシンタイプ、vCPU 数とダイ、メモリ、追加デバイスなど) は `libvirt/host.conf` で設定する。このファイルは gitignore されており、`host.conf.example` の各項目にコメントがある。同じ名前の環境変数で一時的に上書きできる (例: `MEM_GIB=32 ./gen-domain.sh win11`)。
+
+### 追加デバイス
+
+テンプレートにないデバイスは、`host.conf` の `EXTRA_DEVICES` (ドメイン XML の `<devices>` 内) または `EXTRA_COMMANDLINE` (`<qemu:commandline>` 内) に XML の断片として書く。Looking Glass なら次の通り。
+
+```bash
+EXTRA_COMMANDLINE=$(cat <<'XML'
+    <qemu:arg value='-device'/>
+    <qemu:arg value='{"driver":"ivshmem-plain","id":"shmem0","memdev":"looking-glass"}'/>
+    <qemu:arg value='-object'/>
+    <qemu:arg value='{"qom-type":"memory-backend-file","id":"looking-glass","mem-path":"/dev/kvmfr0","size":67108864,"share":true}'/>
+XML
+)
+```
+
+`size` はバイト単位で、`kvmfr` モジュールの `static_size_mb` と一致させること (上の例は 64 MiB)。
+
+## 検証環境と前提条件
+
+検証した環境 (2026-12-07):
 
 - Arch Linux, カーネル `7.3.7-arch1-1.1` (カスタム, `kernel/` 参照), libvirt/QEMU 11.1.3 (パッチ済み)
 - `CONFIG_KVM=m` → `kvm` / `kvm_amd` はモジュール。カーネル変更は `make M=arch/x86/kvm` + モジュール再ロードで済む
 - Looking Glass B7 (`looking-glass-client`, ivshmem `/dev/kvmfr0`), ゲスト側 `Looking Glass (host)` サービス
 - ゲスト: Windows 11 (日本語), ユーザ `toshimichi` (自動ログオン), VS2022 Community, Steam, ROB RUN, QEMU guest agent を **COM1 (isa-serial)** で動かす (`virtio-serial` と `virtio-input` は検出されるため削除済み)
+
+他のホストで使う場合の前提:
+
+- Arch Linux (パッケージのパスが Arch 準拠)、AMD (SVM) または Intel (VMX) の CPU、`vfio-pci` に割り当てたパススルー対象デバイス
+- ユーザーが `libvirt` グループに属し、`virsh -c qemu:///system` を sudo なしで使えること (スクリプトはこの接続を使う)
+- Looking Glass の `kvmfr` モジュール (`/dev/kvmfr0`)。追加方法は「追加デバイス」を参照
+- QEMU を一般ユーザーで動かす場合は `/etc/libvirt/qemu.conf` の `user` を設定すること (PipeWire 音声と QGA ソケットの書き込みに必要)
 
 ## 適用しているパッチ
 
@@ -97,6 +128,10 @@ sudo modprobe -r kvm_amd kvm && sudo modprobe kvm_amd
 
 カーネル本体を作り直す場合は `kernel/PKGBUILD` (ABS) に `linux-allow-runtime-hypervisor-bit.patch` を含めて `makepkg`。
 
+### VM 定義
+
+「VM 定義の生成」を参照。既存のゲストに別の UUID / MAC / NVRAM を与えると Windows からは別マシンに見えるため、定義済みのドメインでは `gen-domain.sh` が既存の値を引き継ぐ。
+
 ## 運用手順 (ホスト再起動ごと)
 
 1. `sudo virsh start win11-stealth`
@@ -116,7 +151,7 @@ sudo modprobe -r kvm_amd kvm && sudo modprobe kvm_amd
 
 ## ゲスト側で実施したこと (まとめ)
 
-- QEMU guest agent を COM1 (`isa-serial`, ソケット `/var/lib/libvirt/qemu/f16x86_64.agent`) に移動。`ga.py exec <exe> <args>` / `ga.py read <path>` / `ga.py ping`。**4 KB 超の `guest-file-write` や長い引数 (32 KB 級) はシリアル経由の QGA を応答不能にするので使わない**
+- QEMU guest agent を COM1 (`isa-serial`, ホスト側は `/var/lib/libvirt/qemu/<ドメイン名>.agent` ソケット) に移動。`ga.py exec <exe> <args>` / `ga.py read <path>` / `ga.py ping` (対象ドメインは `DOM` 環境変数、ソケットは `GA_SOCKET` で上書き可)。**4 KB 超の `guest-file-write` や長い引数 (32 KB 級) はシリアル経由の QGA を応答不能にするので使わない**
 - レジストリ `Enum\PCI` の `VEN_1AF4/1B36/1234/QEMU` キーと `VIOSerialPort` を削除 (削除後は VM のフルパワーサイクルが必要)
 - ivshmem (Looking Glass) のドライバ INF を `VEN_1022&DEV_14E8&SUBSYS_8A141043` に書き換え、自己署名して `pnputil` でインストール
 - タスクスケジューラ `RR` (対話セッション, `rr.bat` = `steam://rungameid/4262460`)。`schtasks /change /ru ... /it` を実行すると `LogonType=Password` (セッション 0) に変わるので、セッション 1 でスクリプトを走らせるときは `RR` の XML を複製して使う

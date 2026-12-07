@@ -1,61 +1,39 @@
 <domain type='kvm' xmlns:qemu='http://libvirt.org/schemas/domain/qemu/1.0'>
-  <name>win11-hidevm-avic</name>
-  <uuid>eaadc395-8134-4ef9-918f-35bebba7642c</uuid>
+  <name>@NAME@</name>
+@UUID@
   <metadata>
     <libosinfo:libosinfo xmlns:libosinfo="http://libosinfo.org/xmlns/libvirt/domain/1.0">
       <libosinfo:os id="http://microsoft.com/win/11"/>
     </libosinfo:libosinfo>
   </metadata>
-  <memory unit='KiB'>33554432</memory>
-  <currentMemory unit='KiB'>33554432</currentMemory>
-  <vcpu placement='static'>16</vcpu>
+  <memory unit='KiB'>@MEMORY_KIB@</memory>
+  <currentMemory unit='KiB'>@MEMORY_KIB@</currentMemory>
+  <vcpu placement='static'>@VCPUS@</vcpu>
   <cputune>
-    <vcpupin vcpu='0' cpuset='8'/>
-    <vcpupin vcpu='1' cpuset='24'/>
-    <vcpupin vcpu='2' cpuset='9'/>
-    <vcpupin vcpu='3' cpuset='25'/>
-    <vcpupin vcpu='4' cpuset='10'/>
-    <vcpupin vcpu='5' cpuset='26'/>
-    <vcpupin vcpu='6' cpuset='11'/>
-    <vcpupin vcpu='7' cpuset='27'/>
-    <vcpupin vcpu='8' cpuset='12'/>
-    <vcpupin vcpu='9' cpuset='28'/>
-    <vcpupin vcpu='10' cpuset='13'/>
-    <vcpupin vcpu='11' cpuset='29'/>
-    <vcpupin vcpu='12' cpuset='14'/>
-    <vcpupin vcpu='13' cpuset='30'/>
-    <vcpupin vcpu='14' cpuset='15'/>
-    <vcpupin vcpu='15' cpuset='31'/>
-    <emulatorpin cpuset='0-1,16-17'/>
+@VCPUPIN@
+    <emulatorpin cpuset='@EMULATOR_CPUS@'/>
   </cputune>
+  <resource>
+    <partition>/machine</partition>
+  </resource>
+  <sysinfo type='smbios'>
+@SYSINFO@
+  </sysinfo>
   <os firmware='efi'>
-    <type arch='x86_64' machine='pc-q35-10.0'>hvm</type>
+    <type arch='x86_64' machine='@MACHINE@'>hvm</type>
     <firmware>
       <feature enabled='no' name='enrolled-keys'/>
       <feature enabled='yes' name='secure-boot'/>
     </firmware>
     <loader readonly='yes' secure='yes' type='pflash' format='raw'>/usr/share/edk2/x64/OVMF_CODE.secboot.4m.fd</loader>
-    <nvram template='/usr/share/edk2/x64/OVMF_VARS.4m.fd' templateFormat='raw' format='raw'>/var/lib/libvirt/qemu/nvram/win11-hidevm-avic_VARS.fd</nvram>
+@NVRAM@
     <bootmenu enable='no'/>
-    <smbios mode='host'/>
+    <smbios mode='sysinfo'/>
   </os>
   <features>
     <acpi/>
     <apic/>
-    <hyperv mode='custom'>
-      <relaxed state='on'/>
-      <vapic state='on'/>
-      <spinlocks state='on' retries='8191'/>
-      <vpindex state='on'/>
-      <runtime state='on'/>
-      <synic state='on'/>
-      <stimer state='on'/>
-      <vendor_id state='on' value='Microsoft Hv'/>
-      <frequencies state='on'/>
-      <tlbflush state='on'/>
-      <ipi state='on'/>
-      <avic state='on'/>
-    </hyperv>
+@HYPERV@
     <kvm>
       <hidden state='on'/>
     </kvm>
@@ -63,15 +41,17 @@
     <smm state='on'/>
   </features>
   <cpu mode='host-passthrough' check='none' migratable='off'>
-    <topology sockets='1' dies='1' clusters='1' cores='8' threads='2'/>
-    <feature policy='require' name='topoext'/>
+    <topology sockets='1' dies='1' clusters='1' cores='@CORES@' threads='@THREADS@'/>
+@TOPOEXT@
     <feature policy='disable' name='hypervisor'/>
+    <feature policy='disable' name='rdtscp'/>
+    <feature policy='disable' name='tsc-deadline'/>
   </cpu>
   <clock offset='localtime'>
     <timer name='rtc' tickpolicy='catchup'/>
     <timer name='pit' present='yes' tickpolicy='discard'/>
     <timer name='hpet' present='no'/>
-    <timer name='hypervclock' present='yes'/>
+@HYPERVCLOCK@
   </clock>
   <on_poweroff>destroy</on_poweroff>
   <on_reboot>restart</on_reboot>
@@ -168,90 +148,50 @@
     <controller type='sata' index='0'>
       <address type='pci' domain='0x0000' bus='0x00' slot='0x1f' function='0x2'/>
     </controller>
-    <controller type='virtio-serial' index='0'>
-      <address type='pci' domain='0x0000' bus='0x03' slot='0x00' function='0x0'/>
-    </controller>
     <interface type='bridge'>
-      <mac address='52:54:00:5b:6d:91'/>
+@MAC@
       <source bridge='virbr0'/>
       <model type='e1000e'/>
       <link state='up'/>
       <address type='pci' domain='0x0000' bus='0x01' slot='0x00' function='0x0'/>
     </interface>
-    <channel type='spicevmc'>
-      <target type='virtio' name='com.redhat.spice.0'/>
-      <address type='virtio-serial' controller='0' bus='0' port='1'/>
-    </channel>
-    <channel type='unix'>
-      <source mode='bind' path='/var/lib/libvirt/qemu/f16x86_64.agent'/>
-      <target type='virtio' name='org.qemu.guest_agent.0'/>
-      <address type='virtio-serial' controller='0' bus='0' port='2'/>
-    </channel>
+    <serial type='unix'>
+      <source mode='bind' path='@QGA_SOCKET@'/>
+      <target type='isa-serial' port='0'>
+        <model name='isa-serial'/>
+      </target>
+    </serial>
+    <console type='unix'>
+      <source mode='bind' path='@QGA_SOCKET@'/>
+      <target type='serial' port='0'/>
+    </console>
     <input type='mouse' bus='ps2'/>
     <input type='keyboard' bus='ps2'/>
-    <input type='keyboard' bus='virtio'>
-      <address type='pci' domain='0x0000' bus='0x04' slot='0x00' function='0x0'/>
-    </input>
-    <input type='mouse' bus='virtio'>
-      <address type='pci' domain='0x0000' bus='0x08' slot='0x00' function='0x0'/>
-    </input>
     <tpm model='tpm-tis'>
-      <backend type='emulator' version='1.2'/>
+      <backend type='emulator' version='2.0'>
+        <profile name='default-v1'/>
+      </backend>
     </tpm>
-    <graphics type='spice' autoport='yes'>
-      <listen type='address'/>
+    <graphics type='spice' autoport='yes' listen='127.0.0.1'>
+      <listen type='address' address='127.0.0.1'/>
       <image compression='off'/>
       <gl enable='no'/>
     </graphics>
     <sound model='ich9'>
       <address type='pci' domain='0x0000' bus='0x00' slot='0x1b' function='0x0'/>
     </sound>
-    <audio id='1' type='pipewire' runtimeDir='/run/user/1000'>
-      <input name='qemuinput'/>
-      <output name='qemuoutput'/>
-    </audio>
+    <audio id='1' type='pipewire' runtimeDir='@RUNTIME_DIR@'/>
     <video>
       <model type='none'/>
     </video>
-    <hostdev mode='subsystem' type='pci' managed='yes'>
-      <source>
-        <address domain='0x0000' bus='0x05' slot='0x00' function='0x0'/>
-      </source>
-      <address type='pci' domain='0x0000' bus='0x06' slot='0x00' function='0x0'/>
-    </hostdev>
-    <hostdev mode='subsystem' type='pci' managed='yes'>
-      <source>
-        <address domain='0x0000' bus='0x05' slot='0x00' function='0x1'/>
-      </source>
-      <address type='pci' domain='0x0000' bus='0x07' slot='0x00' function='0x0'/>
-    </hostdev>
-    <hostdev mode='subsystem' type='pci' managed='yes'>
-      <source>
-        <address domain='0x0000' bus='0x0f' slot='0x00' function='0x0'/>
-      </source>
-      <boot order='1'/>
-      <address type='pci' domain='0x0000' bus='0x09' slot='0x00' function='0x0'/>
-    </hostdev>
-    <hostdev mode='subsystem' type='pci' managed='yes'>
-      <source>
-        <address domain='0x0000' bus='0x10' slot='0x00' function='0x4'/>
-      </source>
-      <address type='pci' domain='0x0000' bus='0x0a' slot='0x00' function='0x0'/>
-    </hostdev>
+@HOSTDEVS@
     <watchdog model='itco' action='reset'/>
     <memballoon model='none'/>
+@EXTRA_DEVICES@
   </devices>
+  <seclabel type='dynamic' model='dac' relabel='yes'/>
   <qemu:commandline>
-    <qemu:arg value='-device'/>
-    <qemu:arg value='{&quot;driver&quot;:&quot;ivshmem-plain&quot;,&quot;id&quot;:&quot;shmem0&quot;,&quot;memdev&quot;:&quot;looking-glass&quot;}'/>
-    <qemu:arg value='-object'/>
-    <qemu:arg value='{&quot;qom-type&quot;:&quot;memory-backend-file&quot;,&quot;id&quot;:&quot;looking-glass&quot;,&quot;mem-path&quot;:&quot;/dev/kvmfr0&quot;,&quot;size&quot;:67108864,&quot;share&quot;:true}'/>
-    <qemu:arg value='-device'/>
-    <qemu:arg value='{&quot;driver&quot;:&quot;ivshmem-plain&quot;,&quot;id&quot;:&quot;shmem1&quot;,&quot;memdev&quot;:&quot;virtcambridge&quot;}'/>
-    <qemu:arg value='-object'/>
-    <qemu:arg value='{&quot;qom-type&quot;:&quot;memory-backend-file&quot;,&quot;id&quot;:&quot;virtcambridge&quot;,&quot;mem-path&quot;:&quot;/dev/shm/virtcambridge&quot;,&quot;size&quot;:134217728,&quot;share&quot;:true}'/>
-    <qemu:arg value='-overcommit'/>
-    <qemu:arg value='cpu-pm=on'/>
+@EXTRA_COMMANDLINE@
+@OVERCOMMIT_ARGS@
   </qemu:commandline>
 </domain>
-

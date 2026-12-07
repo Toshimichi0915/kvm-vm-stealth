@@ -14,8 +14,13 @@ fi
 make -C "$SRC" M=arch/x86/kvm -j"$(nproc)"
 KVER="$(uname -r)"
 echo "Built modules for $(make -s -C "$SRC" kernelrelease) (running: $KVER). They must match."
+case "$(sed -n 's/^vendor_id[[:space:]]*:[[:space:]]*//p' /proc/cpuinfo | head -1)" in
+  AuthenticAMD|HygonGenuine) KVM_HW=kvm-amd; KVM_HW_MOD=kvm_amd ;;
+  GenuineIntel) KVM_HW=kvm-intel; KVM_HW_MOD=kvm_intel ;;
+  *) echo "unknown CPU vendor" >&2; exit 1 ;;
+esac
 sudo mkdir -p /lib/modules/$KVER/kernel/arch/x86/kvm
-sudo zstd -q -f -19 "$SRC/arch/x86/kvm/kvm.ko"     -o /lib/modules/$KVER/kernel/arch/x86/kvm/kvm.ko.zst
-sudo zstd -q -f -19 "$SRC/arch/x86/kvm/kvm-amd.ko" -o /lib/modules/$KVER/kernel/arch/x86/kvm/kvm-amd.ko.zst
+sudo zstd -q -f -19 "$SRC/arch/x86/kvm/kvm.ko" -o /lib/modules/$KVER/kernel/arch/x86/kvm/kvm.ko.zst
+sudo zstd -q -f -19 "$SRC/arch/x86/kvm/$KVM_HW.ko" -o /lib/modules/$KVER/kernel/arch/x86/kvm/$KVM_HW.ko.zst
 sudo depmod -a
-echo "Installed. To load: stop all VMs (virsh destroy ...), then: sudo modprobe -r kvm_amd kvm && sudo modprobe kvm_amd"
+echo "Installed. To load: stop all VMs (virsh destroy ...), then: sudo modprobe -r $KVM_HW_MOD kvm && sudo modprobe $KVM_HW_MOD"

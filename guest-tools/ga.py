@@ -1,6 +1,14 @@
 #!/usr/bin/env python3
-import socket, json, sys, time, base64
-P="/var/lib/libvirt/qemu/f16x86_64.agent"
+import socket, json, sys, time, base64, os, re, subprocess
+DOM=os.environ.get("DOM","win11-stealth"); URI=os.environ.get("LIBVIRT_URI","qemu:///system")
+def socket_path():
+    p=os.environ.get("GA_SOCKET")
+    if p: return p
+    xml=subprocess.run(["virsh","-c",URI,"dumpxml",DOM],capture_output=True,text=True,check=True).stdout
+    m=re.search(r"<serial[^>]*type='unix'>\s*<source[^>]*path='([^']+)'",xml)
+    if not m: sys.exit(f"ga.py: no unix serial socket in domain {DOM}")
+    return m.group(1)
+P=socket_path()
 class GA:
     def __init__(self):
         self.s=socket.socket(socket.AF_UNIX); self.s.settimeout(300); self.s.connect(P); self.buf=b""

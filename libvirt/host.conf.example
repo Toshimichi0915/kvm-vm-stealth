@@ -1,0 +1,30 @@
+# gen-domain.sh の設定。gen-domain.sh は、このファイルが無ければ初回に host.conf.example からコピーする。
+# 空欄の項目は自動検出または libvirt の自動生成に任せる。
+# 環境変数で同じ名前を指定すると優先される (例: VCPU=8 ./gen-domain.sh win11)。
+
+# ゲストに見せるマシンタイプ。空なら libvirt の既定 (q35 = インストール済み QEMU の最新)。
+# 既存ゲストの構成を変えたくない場合は作成時の値を指定する (例: pc-q35-10.0)。
+MACHINE="${MACHINE:-}"
+
+# vCPU 数。空ならピン留め先のダイの全論理 CPU。
+VCPU="${VCPU:-}"
+
+# vCPU を載せるダイの番号 (/sys/devices/system/cpu/cpuN/topology/die_id)。
+# 空なら cpu0 が属さない最初のダイ。ダイが 1 つしかない場合は、エミュレータ用の先頭 2 コアを除いた残りを使う。
+VCPU_DIE="${VCPU_DIE:-}"
+
+# ゲストメモリ (GiB)。空ならホストの 1/4 (GiB 単位に切り捨て)。
+MEM_GIB="${MEM_GIB:-}"
+
+# 新しいドメインの MAC をこの OUI で生成する (例: 04:d4:c4)。既存の定義がある場合はその MAC を引き継ぐ。
+MAC_PREFIX="${MAC_PREFIX:-}"
+
+# 生成するドメイン XML の <devices> に追加する XML 断片。空なら追加しない。
+EXTRA_DEVICES="${EXTRA_DEVICES:-}"
+
+# 生成するドメイン XML の <qemu:commandline> に追加する XML 断片 (<qemu:arg> など)。空なら追加しない。
+# 書き方は README の「追加デバイス」を参照。
+EXTRA_COMMANDLINE="${EXTRA_COMMANDLINE:-}"
+
+# 基板のシリアル。空なら /sys/class/dmi/id/board_serial から読む (root が必要。読めなければ省略)。
+BOARD_SERIAL="${BOARD_SERIAL:-}"

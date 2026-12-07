@@ -1,0 +1,13 @@
+[Unit]
+Description=win11-stealth post-boot verification
+After=libvirtd.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=@SCRIPT@
+StandardOutput=append:/var/log/stealth-autotest.log
+StandardError=inherit
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target
